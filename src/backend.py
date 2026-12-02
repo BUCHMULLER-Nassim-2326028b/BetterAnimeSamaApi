@@ -17,7 +17,14 @@ except ImportError:
 PATH = os.path.dirname(os.path.abspath(__file__))
 PATH_DIR = os.path.join(PATH, "data", "json")
 PATH_ANIME = os.path.join(PATH_DIR, "AnimeInfo.json")
-BASE_URL = Utils.findLink()
+BASE_URL = os.environ.get("ANIMESAMA_BASE_URL")
+
+def get_base_url():
+    global BASE_URL
+    if not BASE_URL:
+        BASE_URL = Utils.findLink()
+    return BASE_URL
+
 
 headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
@@ -28,11 +35,11 @@ headers = {
 class Cardinal:
 
     def findLink():
-        return {"url": BASE_URL}
+        return {"url": get_base_url()}
         
     def getAllAnime(reset="False"):
         global BASE_URL
-        base_url = BASE_URL if BASE_URL else Utils.findLink()
+        base_url = get_base_url()
         if not base_url:
             return "Erreur : Impossible de joindre Anime-Sama pour trouver l'URL."
         BASE_URL = base_url
@@ -143,7 +150,9 @@ class Cardinal:
                         entry = {
                             "title": Cardinal.normalize_title(titre),
                             "link": link,
-                            "cover": cover
+                            "cover": cover,
+                            "types": [b.get_text(strip=True) for b in card.select(".as-carte-badges .as-badge")],
+                            "languages": [f["alt"] for f in card.select(".as-drapeau img[alt]")]
                         }
                         if link in existing_alts_by_link:
                             entry["alt_titles"] = existing_alts_by_link[link]
@@ -395,6 +404,8 @@ class Cardinal:
                 "alt_titles": anime_entry.get("alt_titles", []),
                 "lien": link,
                 "cover": anime_entry.get("cover"),
+                "types": anime_entry.get("types", []),
+                "languages": anime_entry.get("languages", []),
                 "score": round(final_score, 1)
             })
 
@@ -404,7 +415,7 @@ class Cardinal:
         if best_score < 98.0:
             try:
                 scraper = cloudscraper.create_scraper()
-                base_url = BASE_URL if BASE_URL else Utils.findLink()
+                base_url = get_base_url()
                 r = scraper.get(f"{base_url}/catalogue/fragment.php?page=1&search={quote(cleaned_search)}", timeout=5)
                 if r.status_code == 200:
                     json_resp = r.json()
@@ -477,7 +488,7 @@ class Cardinal:
         cover = data[0].get("cover", "")
 
         scraper = cloudscraper.create_scraper()  # équivaut à un navigateur
-        reponse = scraper.get(base_url)
+        reponse = scraper.get(base_url, timeout=15)
         if reponse.status_code != 200:
             return []
         soup = BeautifulSoup(reponse.text, 'html.parser')
@@ -509,13 +520,13 @@ class Cardinal:
             Cardinal.update_anime_alt_titles(base_url, alt_titles)
 
         scripts = soup.find_all("script")
-        pattern = re.compile(r'panneau(?:Anime|Film|Scan|Visual)\s*\(\s*(["\'])(.*?)\1\s*,\s*(["\'])(.*?)\3\s*\)')
+        pattern = re.compile(r'panneau(Anime|Film|Scan|Visual)\s*\(\s*(["\'])(.*?)\2\s*,\s*(["\'])(.*?)\4\s*\)')
 
         for script in scripts:
             if script.text:  # Vérifie qu'il contient bien du texte
                 text = re.sub(r'/\*.*?\*/', '', script.text, flags=re.DOTALL)
                 matches = pattern.findall(text)
-                for quote1, nom, quote2, lien in matches:
+                for kind, quote1, nom, quote2, lien in matches:
                     if nom.lower() != "nom" and lien.lower() != "url":
                         saison_url = base_url.rstrip("/") + "/" + lien.lstrip("/")
                         animes.append({
@@ -525,6 +536,7 @@ class Cardinal:
                             "cover": cover,
                             "synopsis": synopsis,
                             "Saison": nom,
+                            "type": {"Anime": "series", "Film": "movie", "Scan": "manga", "Visual": "visual"}[kind],
                             "url": saison_url
                         })
 

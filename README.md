@@ -534,3 +534,19 @@ Pour toute question ou bug, vérifiez :
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=tmcooper/animesamaapi&type=date&legend=top-left" />
  </picture>
 </a>
+## Extension catalogue v2
+
+Nouvelles routes GET (les anciennes restent disponibles) : `/api/catalogue`, `/api/filters`, `/api/new`, `/api/recent`, `/api/top`, `/api/movies`, `/api/series`.
+
+Exemple : `/api/catalogue?type=Anime&language=VF&genre=Action&genre=Romance&score_min=8&sort=ajout&page=1`.
+Paramètres : search, type, language, genre, status (répétables pour les quatre listes), year_min/max, episodes_min/max, chapters_min/max, score_min, sort, page. Tris : pertinence, titre, ajout, recent, ancien, episodes, chapitres, note. Pagination estimée à 48 par page selon le code original. Les cartes contiennent types et languages, et media_types (series/movie, éventuellement les deux). Les genres, notes et années ne sont pas exposés par les cartes observées : ils servent au filtrage distant uniquement.
+
+`getInfoAnime` conserve `Saison` et ajoute `type` (series/movie/manga/visual). Pour un ancien cache, actualiser `/api/getAllAnime?r=True`. Le plugin doit utiliser ces nouveaux champs pour classer les contenus.
+
+Cache mémoire borné à 256 entrées, 5 minutes pour le catalogue et 1 heure pour les filtres, par processus. Les routes new/recent/top sont des raccourcis de tri, pas des flux de derniers épisodes.
+
+### Alwaysdata
+Installer les dépendances dans un environnement Python (`pip install -r requirements.txt`). Pour un site WSGI, utiliser le fichier `wsgi.py` et le callable `application`. Pour un processus HTTP, lancer `python main.py` avec les variables IP et PORT correspondant à la configuration de l'hébergeur. `ANIMESAMA_BASE_URL` permet de configurer explicitement la source. La découverte de domaine n'est plus effectuée au démarrage. Aucun contrôle Git interactif au lancement.
+
+### Tests
+`python -m unittest discover -s tests`. Compilation syntaxique effectuée ; tests fonctionnels non exécutés dans l'environnement de préparation (dépendances absentes). Derniers épisodes, tendances et planning non implémentés faute de données HTML vérifiées. Respecter les droits de diffusion des contenus et les conditions de la source.

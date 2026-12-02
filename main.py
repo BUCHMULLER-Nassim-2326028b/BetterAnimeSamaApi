@@ -19,8 +19,7 @@ class Api:
             reload_status (bool): Active le reloader automatique. Default True.
         """
 
-        Utils.hashCheck()
-        Utils.gitCheck()
+        # No interactive Git checks on hosted deployments.
 
         Config.IP = ip
         Config.PORT = port
@@ -33,4 +32,5 @@ class Api:
             )
 
 if __name__ == "__main__":
-    Api.launch()
+    import os
+    Api.launch(port=int(os.environ.get("PORT", "5000")), ip=os.environ.get("IP", "127.0.0.1"), debug_state=False, reload_status=False)

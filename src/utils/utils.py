@@ -6,7 +6,10 @@ class Utils:
     def findLink(URL_PW=URL_PW): # Function AI Assist
 
         scraper = cloudscraper.create_scraper()  # équivaut à un navigateur
-        reponse = scraper.get(f"{URL_PW}")
+        try:
+            reponse = scraper.get(f"{URL_PW}", timeout=10)
+        except requests.RequestException:
+            return None
         html = reponse.text
 
         # Extraire la liste des domaines du JavaScript

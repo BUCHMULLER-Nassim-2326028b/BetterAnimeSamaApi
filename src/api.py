@@ -114,3 +114,7 @@ class Yui:
             return jsonify({"error": "Paramètre 'n' manquant"}), 400
 
         return jsonify(Cardinal.getScanHashmap(nom))
+
+from .catalogue import create_catalogue_blueprint
+from .backend import get_base_url
+Yui.app.register_blueprint(create_catalogue_blueprint(get_base_url), url_prefix="/api")
